@@ -1,0 +1,618 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>PitchLink</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,600;0,9..144,900;1,9..144,500;1,9..144,700&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --turf-deep:#16342A; --turf-mid:#234B3A; --chalk:#EDF2E9; --amber:#F2A93B;
+    --ink:#0B1F16; --line:rgba(255,255,255,0.14); --danger:#C0392B; --ok:#3FA36B;
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  html,body{height:100%;}
+  body{
+    background: var(--turf-deep); color: var(--chalk);
+    font-family:'Inter',sans-serif;
+  }
+  .hidden{display:none !important;}
+  .eyebrow{
+    font-family:'IBM Plex Mono',monospace; font-size:11px; letter-spacing:0.2em;
+    text-transform:uppercase; color:var(--amber);
+  }
+  h1,h2,h3{ font-family:'Fraunces',serif; }
+  button{ font-family:'Inter',sans-serif; cursor:pointer; }
+  input, select{ font-family:'Inter',sans-serif; }
+
+  /* ---------- LOGIN ---------- */
+  #login-screen{
+    min-height:100vh; display:flex; align-items:center; justify-content:center;
+    padding:24px;
+    background:
+      radial-gradient(ellipse 700px 400px at 15% 0%, rgba(242,169,59,0.14), transparent 60%),
+      radial-gradient(ellipse 700px 500px at 90% 15%, rgba(35,75,58,0.9), transparent 55%),
+      linear-gradient(180deg, var(--turf-deep) 0%, #102A21 100%);
+  }
+  .login-card{
+    width:100%; max-width:380px; background:rgba(11,31,22,0.55);
+    border:1px solid var(--line); border-radius:20px; padding:36px 30px;
+    backdrop-filter: blur(6px);
+  }
+  .login-word{
+    font-style:italic; font-weight:900; font-size:38px; margin-bottom:6px;
+  }
+  .login-sub{ font-size:13.5px; color:rgba(237,242,233,0.65); margin-bottom:28px; }
+  .field{ margin-bottom:18px; }
+  .field label{
+    display:block; font-family:'IBM Plex Mono',monospace; font-size:11px;
+    letter-spacing:0.1em; color:rgba(237,242,233,0.55); margin-bottom:7px; text-transform:uppercase;
+  }
+  .field input, .field select{
+    width:100%; padding:12px 14px; border-radius:10px; border:1px solid var(--line);
+    background:rgba(255,255,255,0.04); color:var(--chalk); font-size:14.5px; outline:none;
+  }
+  .field input:focus, .field select:focus{ border-color:var(--amber); }
+  .btn-primary{
+    width:100%; padding:14px; border-radius:999px; border:none; background:var(--amber);
+    color:var(--ink); font-weight:700; font-size:14.5px; margin-top:6px;
+    transition:transform .15s ease;
+  }
+  .btn-primary:hover{ transform:translateY(-1px); }
+  .login-note{ font-size:11.5px; color:rgba(237,242,233,0.4); margin-top:16px; text-align:center; }
+
+  /* ---------- APP SHELL ---------- */
+  #app-shell{ min-height:100vh; display:flex; flex-direction:column; }
+  header.topbar{
+    display:flex; align-items:center; justify-content:space-between;
+    padding:16px 20px; border-bottom:1px solid var(--line); background:var(--ink);
+  }
+  .brand{ display:flex; align-items:center; gap:10px; }
+  .brand .mark{
+    width:30px; height:30px; border-radius:50%; background:var(--amber);
+    display:flex; align-items:center; justify-content:center; color:var(--ink);
+    font-family:'Fraunces',serif; font-weight:900; font-style:italic; font-size:16px;
+  }
+  .brand .name{ font-style:italic; font-weight:700; font-size:17px; }
+  .user-chip{
+    font-family:'IBM Plex Mono',monospace; font-size:11.5px; color:rgba(237,242,233,0.6);
+    border:1px solid var(--line); padding:6px 12px; border-radius:999px;
+  }
+  main{ flex:1; padding:24px 20px 100px; max-width:520px; margin:0 auto; width:100%; }
+  nav.bottomnav{
+    position:fixed; bottom:0; left:0; right:0; background:var(--ink);
+    border-top:1px solid var(--line); display:flex; z-index:20;
+  }
+  nav.bottomnav button{
+    flex:1; background:none; border:none; color:rgba(237,242,233,0.5);
+    padding:12px 6px 10px; font-size:11px; display:flex; flex-direction:column;
+    align-items:center; gap:4px; letter-spacing:0.03em;
+  }
+  nav.bottomnav button.active{ color:var(--amber); }
+  nav.bottomnav button .ic{ font-size:19px; }
+
+  .panel-head{ margin-bottom:22px; }
+  .panel-head h2{ font-size:24px; font-weight:600; margin-top:6px; }
+
+  /* ---------- TRANSLATE PANEL ---------- */
+  .sign-grid{ display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:20px; }
+  .sign-card{
+    text-align:left; padding:14px; border-radius:14px; border:1px solid var(--line);
+    background:rgba(255,255,255,0.03); color:var(--chalk);
+  }
+  .sign-card.selected{ border-color:var(--amber); background:rgba(242,169,59,0.1); }
+  .sign-card .ic{ font-size:20px; margin-bottom:6px; }
+  .sign-card .lb{ font-size:12.5px; font-weight:600; }
+
+  .lang-row{ display:flex; flex-wrap:wrap; gap:8px; margin-bottom:20px; }
+  .lang-pill{
+    padding:7px 14px; border-radius:999px; font-size:12.5px; border:1px solid var(--line);
+    background:none; color:rgba(237,242,233,0.75);
+  }
+  .lang-pill.active{ background:var(--chalk); color:var(--ink); border-color:var(--chalk); }
+
+  .viewfinder{
+    position:relative; border-radius:16px; border:1px solid var(--line);
+    background:var(--ink); aspect-ratio:4/3; display:flex; align-items:center;
+    justify-content:center; text-align:center; padding:24px; margin-bottom:14px; overflow:hidden;
+  }
+  .viewfinder .ic{ font-size:44px; margin-bottom:10px; opacity:.85; }
+  .viewfinder .txt{ font-family:'Fraunces',serif; font-weight:600; font-size:14px; line-height:1.4; }
+  .corner{ position:absolute; width:22px; height:22px; border-color:var(--amber); opacity:.7; }
+  .c-tl{ top:10px; left:10px; border-top:2px solid; border-left:2px solid; border-radius:6px 0 0 0; }
+  .c-tr{ top:10px; right:10px; border-top:2px solid; border-right:2px solid; border-radius:0 6px 0 0; }
+  .c-bl{ bottom:10px; left:10px; border-bottom:2px solid; border-left:2px solid; border-radius:0 0 0 6px; }
+  .c-br{ bottom:10px; right:10px; border-bottom:2px solid; border-right:2px solid; border-radius:0 0 6px 0; }
+  .scanline{
+    position:absolute; left:0; right:0; height:2px;
+    background:linear-gradient(90deg,transparent,var(--amber),transparent);
+    animation:scanmove 1.3s linear infinite;
+  }
+  @keyframes scanmove{ 0%{top:6%;opacity:0;} 10%{opacity:1;} 90%{opacity:1;} 100%{top:94%;opacity:0;} }
+
+  .btn-scan{
+    width:100%; padding:14px; border-radius:12px; border:none; background:var(--amber);
+    color:var(--ink); font-weight:700; font-size:14.5px; margin-bottom:16px;
+  }
+  .btn-scan:disabled{ opacity:.6; }
+
+  .result-box{
+    border:1px solid var(--line); border-radius:14px; background:rgba(255,255,255,0.03);
+    padding:16px; margin-bottom:22px;
+  }
+  .result-row{ display:flex; justify-content:space-between; align-items:center; margin-bottom:6px; }
+  .result-lang{ font-family:'IBM Plex Mono',monospace; font-size:11px; color:rgba(237,242,233,0.55); letter-spacing:.08em; text-transform:uppercase; }
+  .speaker-btn{
+    width:30px; height:30px; border-radius:50%; border:1px solid var(--line); background:none;
+    color:var(--chalk); font-size:14px;
+  }
+  .speaker-btn.playing{ border-color:var(--amber); color:var(--amber); }
+  .result-text{ font-family:'Fraunces',serif; font-size:17px; font-weight:500; margin:8px 0 12px; line-height:1.4; }
+  .result-context-label{ font-family:'IBM Plex Mono',monospace; font-size:11px; color:rgba(237,242,233,0.5); letter-spacing:.06em; text-transform:uppercase; margin-bottom:4px; }
+  .result-context{ font-size:13.5px; color:rgba(237,242,233,0.75); line-height:1.5; }
+
+  .help-block{ border-top:1px solid var(--line); padding-top:20px; }
+  .help-label{ font-family:'IBM Plex Mono',monospace; font-size:11px; letter-spacing:.15em; color:var(--danger); margin-bottom:12px; text-transform:uppercase; }
+  .btn-help{
+    width:100%; padding:15px; border-radius:12px; border:none; background:var(--danger);
+    color:var(--chalk); font-weight:700; font-size:14.5px; box-shadow:0 0 0 0 rgba(192,57,43,0.5);
+    animation:pulse 1.8s ease-out infinite;
+  }
+  @keyframes pulse{ 0%{box-shadow:0 0 0 0 rgba(192,57,43,.5);} 100%{box-shadow:0 0 0 18px rgba(192,57,43,0);} }
+  .help-note{ font-size:11.5px; color:rgba(237,242,233,0.45); text-align:center; margin-top:8px; }
+
+  /* ---------- COORDINATORS PANEL ---------- */
+  .coord-form{ display:grid; gap:10px; margin-bottom:22px; border:1px solid var(--line); border-radius:14px; padding:16px; background:rgba(255,255,255,0.03); }
+  .coord-form input{ padding:11px 13px; border-radius:9px; border:1px solid var(--line); background:rgba(255,255,255,0.04); color:var(--chalk); font-size:13.5px; }
+  .btn-add{ padding:11px; border-radius:9px; border:none; background:var(--amber); color:var(--ink); font-weight:700; font-size:13px; }
+  .coord-item{
+    display:flex; justify-content:space-between; align-items:center; padding:14px;
+    border:1px solid var(--line); border-radius:12px; margin-bottom:10px; background:rgba(255,255,255,0.03);
+  }
+  .coord-info .nm{ font-weight:600; font-size:14px; }
+  .coord-info .rl{ font-size:12px; color:rgba(237,242,233,0.55); }
+  .coord-actions{ display:flex; gap:8px; }
+  .coord-call{ padding:8px 12px; border-radius:8px; background:var(--amber); color:var(--ink); font-size:12px; font-weight:700; text-decoration:none; }
+  .coord-del{ padding:8px 10px; border-radius:8px; background:none; border:1px solid var(--line); color:rgba(237,242,233,0.6); font-size:12px; }
+
+  /* ---------- MAP PANEL ---------- */
+  .map-wrap{ display:flex; justify-content:center; margin-bottom:20px; }
+  .zone-list{ display:grid; gap:10px; }
+  .zone-item{ border:1px solid var(--line); border-radius:12px; padding:12px 14px; background:rgba(255,255,255,0.03); }
+  .zone-top{ display:flex; justify-content:space-between; font-size:13px; margin-bottom:8px; }
+  .zone-top .zn{ font-weight:600; }
+  .zone-top .pct{ font-family:'IBM Plex Mono',monospace; }
+  .bar-track{ height:6px; border-radius:99px; background:rgba(255,255,255,0.08); overflow:hidden; }
+  .bar-fill{ height:100%; border-radius:99px; transition:width .6s ease, background .6s ease; }
+  .legend{ display:flex; gap:14px; margin:14px 0 20px; flex-wrap:wrap; }
+  .legend span{ display:flex; align-items:center; gap:6px; font-size:11.5px; color:rgba(237,242,233,0.6); }
+  .legend i{ width:9px; height:9px; border-radius:50%; display:inline-block; }
+  .recommend{
+    border:1px solid var(--amber); border-radius:12px; padding:14px 16px; margin-bottom:20px;
+    background:rgba(242,169,59,0.08); font-size:13.5px;
+  }
+  .recommend b{ color:var(--amber); }
+  .sensor-note{ font-family:'IBM Plex Mono',monospace; font-size:11px; color:rgba(237,242,233,0.4); text-align:center; margin-top:6px; }
+
+  /* ---------- MODAL ---------- */
+  .modal-overlay{
+    position:fixed; inset:0; background:rgba(0,0,0,0.65); display:flex; align-items:flex-end;
+    justify-content:center; z-index:50; padding:16px;
+  }
+  .modal-box{
+    width:100%; max-width:420px; background:var(--ink); border:1px solid var(--line);
+    border-radius:18px; padding:20px; max-height:80vh; overflow-y:auto;
+  }
+  .modal-title{ display:flex; align-items:center; gap:8px; margin-bottom:16px; }
+  .modal-title .dot{ width:9px; height:9px; border-radius:50%; background:var(--danger); }
+  .modal-title span{ font-family:'IBM Plex Mono',monospace; font-size:13px; letter-spacing:.1em; color:var(--danger); text-transform:uppercase; }
+  .modal-sub{ font-size:12px; color:rgba(237,242,233,0.5); margin-bottom:16px; }
+  .btn-close{ width:100%; padding:12px; border-radius:10px; border:1px solid var(--line); background:none; color:var(--chalk); font-size:13px; margin-top:6px; }
+</style>
+</head>
+<body>
+
+<!-- ================= LOGIN ================= -->
+<div id="login-screen">
+  <div class="login-card">
+    <div class="login-word">PitchLink</div>
+    <div class="login-sub">Understand every gate, every sign, every second — in your language.</div>
+    <div class="field">
+      <label>Your name</label>
+      <input id="in-name" type="text" placeholder="e.g. Siddhi Raut" />
+    </div>
+    <div class="field">
+      <label>Preferred language</label>
+      <select id="in-lang">
+        <option>Spanish</option><option>Hindi</option><option>French</option>
+        <option>Arabic</option><option>Portuguese</option><option>Japanese</option>
+      </select>
+    </div>
+    <button class="btn-primary" onclick="doLogin()">Enter Stadium</button>
+    <div class="login-note">Demo login — no account or password needed.</div>
+  </div>
+</div>
+
+<!-- ================= APP SHELL ================= -->
+<div id="app-shell" class="hidden">
+  <header class="topbar">
+    <div class="brand">
+      <div class="mark">P</div>
+      <div class="name">PitchLink</div>
+    </div>
+    <div class="user-chip" id="user-chip">—</div>
+  </header>
+
+  <main>
+    <!-- ---------- TRANSLATE PANEL ---------- -->
+    <section id="panel-translate">
+      <div class="panel-head">
+        <div class="eyebrow">GATE A</div>
+        <h2>Translate</h2>
+      </div>
+
+      <div class="sign-grid" id="sign-grid"></div>
+
+      <div class="eyebrow" style="margin-bottom:8px; display:block;">TRANSLATE INTO</div>
+      <div class="lang-row" id="lang-row"></div>
+
+      <div class="viewfinder" id="viewfinder">
+        <div class="corner c-tl"></div><div class="corner c-tr"></div>
+        <div class="corner c-bl"></div><div class="corner c-br"></div>
+        <div id="vf-content">
+          <div class="ic">🚪</div>
+          <div class="txt" id="vf-text"></div>
+        </div>
+      </div>
+
+      <button class="btn-scan" id="btn-scan" onclick="runScan()">TRANSLATE THIS SIGN</button>
+
+      <div class="result-box hidden" id="result-box">
+        <div class="result-row">
+          <div class="result-lang" id="result-lang"></div>
+          <button class="speaker-btn" id="speaker-btn" onclick="playAudio()">🔊</button>
+        </div>
+        <div class="result-text" id="result-text"></div>
+        <div class="result-context-label">WHAT IT MEANS FOR YOU</div>
+        <div class="result-context" id="result-context"></div>
+      </div>
+
+      <div class="help-block">
+        <div class="help-label">If something's wrong</div>
+        <button class="btn-help" onclick="openHelp()">🆘 GET HELP</button>
+        <div class="help-note">Shares your location + language with the nearest coordinator.</div>
+      </div>
+    </section>
+
+    <!-- ---------- MAP PANEL ---------- -->
+    <section id="panel-map" class="hidden">
+      <div class="panel-head">
+        <div class="eyebrow">GATE C</div>
+        <h2>Find your way</h2>
+      </div>
+
+      <div class="map-wrap">
+        <svg id="stadium-svg" width="280" height="280" viewBox="0 0 400 400"></svg>
+      </div>
+
+      <div class="legend">
+        <span><i style="background:var(--ok)"></i> Low</span>
+        <span><i style="background:var(--amber)"></i> Moderate</span>
+        <span><i style="background:var(--danger)"></i> Critical</span>
+      </div>
+
+      <div class="recommend" id="recommend"></div>
+
+      <div class="zone-list" id="zone-list"></div>
+      <div class="sensor-note">Live feed · thermal + acoustic + motion sensors (simulated)</div>
+    </section>
+
+    <!-- ---------- COORDINATORS PANEL ---------- -->
+    <section id="panel-coord" class="hidden">
+      <div class="panel-head">
+        <div class="eyebrow">DIRECTORY</div>
+        <h2>Coordinators</h2>
+      </div>
+
+      <div class="coord-form">
+        <input id="cf-name" type="text" placeholder="Name" />
+        <input id="cf-role" type="text" placeholder="Role / Zone (e.g. Gate 7, Zone A)" />
+        <input id="cf-phone" type="tel" placeholder="Phone number" />
+        <button class="btn-add" onclick="addCoordinator()">+ Add coordinator</button>
+      </div>
+
+      <div id="coord-list"></div>
+    </section>
+  </main>
+
+  <nav class="bottomnav">
+    <button id="nav-translate" class="active" onclick="switchTab('translate')">
+      <span class="ic">🌐</span>TRANSLATE
+    </button>
+    <button id="nav-map" onclick="switchTab('map')">
+      <span class="ic">🗺️</span>FIND WAY
+    </button>
+    <button id="nav-coord" onclick="switchTab('coord')">
+      <span class="ic">📞</span>COORDINATORS
+    </button>
+  </nav>
+</div>
+
+<!-- ================= HELP MODAL ================= -->
+<div class="modal-overlay hidden" id="help-modal">
+  <div class="modal-box">
+    <div class="modal-title"><span class="dot"></span><span>Alert ready to send</span></div>
+    <div class="modal-sub" id="help-sub"></div>
+    <div id="help-coord-list"></div>
+    <button class="btn-close" onclick="closeHelp()">Close</button>
+  </div>
+</div>
+
+<script>
+/* ---------------- DATA ---------------- */
+const SIGNS = [
+  { id:'gate7', label:'Gate Signage', icon:'🚪', zone:'Gate 7',
+    original:'GATE 7 — SECTIONS 214-228 — NO RE-ENTRY AFTER KICKOFF',
+    context:"This gate closes for re-entry once the match starts — plan accordingly.",
+    t:{ Spanish:"PUERTA 7 — SECCIONES 214-228 — NO SE PERMITE REINGRESO DESPUÉS DEL SAQUE INICIAL",
+        Hindi:"गेट 7 — सेक्शन 214-228 — किकऑफ के बाद पुनः प्रवेश नहीं",
+        French:"PORTE 7 — SECTIONS 214-228 — PAS DE RÉENTRÉE APRÈS LE COUP D'ENVOI",
+        Arabic:"البوابة 7 — الأقسام 214-228 — لا يُسمح بإعادة الدخول بعد بداية المباراة",
+        Portuguese:"PORTÃO 7 — SETORES 214-228 — SEM REENTRADA APÓS O INÍCIO DA PARTIDA",
+        Japanese:"ゲート7 — セクション214-228 — キックオフ後の再入場不可" } },
+  { id:'exit', label:'Emergency Exit', icon:'🏃', zone:'Stairwell C',
+    original:'EMERGENCY EXIT — STAIRWELL C — DO NOT USE DURING NON-EMERGENCY',
+    context:"This is for emergencies only — use the main concourse to move between sections normally.",
+    t:{ Spanish:"SALIDA DE EMERGENCIA — ESCALERA C — NO USAR SI NO ES EMERGENCIA",
+        Hindi:"आपातकालीन निकास — सीढ़ी सी — गैर-आपातकालीन स्थिति में उपयोग न करें",
+        French:"SORTIE DE SECOURS — CAGE D'ESCALIER C — NE PAS UTILISER HORS URGENCE",
+        Arabic:"مخرج الطوارئ — الدرج C — لا تستخدم إلا في حالات الطوارئ",
+        Portuguese:"SAÍDA DE EMERGÊNCIA — ESCADA C — NÃO USAR FORA DE EMERGÊNCIAS",
+        Japanese:"非常口 — 階段C — 緊急時以外は使用しないでください" } },
+  { id:'firstaid', label:'First Aid Point', icon:'⚕️', zone:'Zone B',
+    original:'FIRST AID STATION — ZONE B, LEVEL 2 — MEDICAL STAFF ON DUTY',
+    context:"Staffed and open now — head here for any medical concern, no appointment needed.",
+    t:{ Spanish:"PUESTO DE PRIMEROS AUXILIOS — ZONA B, NIVEL 2 — PERSONAL MÉDICO DE GUARDIA",
+        Hindi:"प्राथमिक चिकित्सा केंद्र — ज़ोन बी, स्तर 2 — चिकित्सा कर्मचारी उपलब्ध",
+        French:"POSTE DE PREMIERS SECOURS — ZONE B, NIVEAU 2 — PERSONNEL MÉDICAL PRÉSENT",
+        Arabic:"مركز الإسعافات الأولية — المنطقة B، الطابق 2 — الطاقم الطبي متواجد",
+        Portuguese:"POSTO DE PRIMEIROS SOCORROS — ZONA B, NÍVEL 2 — EQUIPE MÉDICA DE PLANTÃO",
+        Japanese:"救急処置室 — ゾーンB、2階 — 医療スタッフ常駐" } },
+  { id:'restroom', label:'Restroom Directions', icon:'🚻', zone:'Level 1',
+    original:'RESTROOMS — 50M AHEAD — ACCESSIBLE FACILITIES LEVEL 1 ONLY',
+    context:"Closest accessible restroom is one level down — worth the extra steps if you need it.",
+    t:{ Spanish:"BAÑOS — 50M ADELANTE — INSTALACIONES ACCESIBLES SOLO EN NIVEL 1",
+        Hindi:"शौचालय — 50 मीटर आगे — सुलभ सुविधाएं केवल स्तर 1 पर",
+        French:"TOILETTES — 50M PLUS LOIN — ACCÈS PMR UNIQUEMENT AU NIVEAU 1",
+        Arabic:"دورات المياه — 50 مترًا للأمام — المرافق لذوي الاحتياجات في الطابق 1 فقط",
+        Portuguese:"BANHEIROS — 50M À FRENTE — INSTALAÇÕES ACESSÍVEIS APENAS NO NÍVEL 1",
+        Japanese:"お手洗い — 前方50m — バリアフリー設備は1階のみ" } },
+];
+
+const LANGUAGES = ["Spanish","Hindi","French","Arabic","Portuguese","Japanese"];
+const LOCALE_MAP = { Spanish:"es-ES", Hindi:"hi-IN", French:"fr-FR", Arabic:"ar-SA", Portuguese:"pt-PT", Japanese:"ja-JP" };
+
+let state = {
+  name:"", language:"Spanish", selectedSignId:"gate7", tab:"translate",
+  coordinators:[
+    { name:"Arjun Mehta", role:"Gate Marshal · Gate 7", phone:"+14155550142" },
+    { name:"Priya Nair", role:"Safety Lead · Stairwell C", phone:"+14155550198" },
+    { name:"Dr. Lena Cruz", role:"Medical Staff · Zone B", phone:"+14155550110" },
+    { name:"Sam Okafor", role:"Facilities Volunteer · Level 1", phone:"+14155550173" },
+  ],
+  zones:[
+    { name:"Gate 3 (North)", density:22 },
+    { name:"Gate 7 (East)", density:58 },
+    { name:"Gate 12 (South)", density:81 },
+    { name:"Gate 16 (West)", density:34 },
+    { name:"Concourse B", density:47 },
+    { name:"Concourse D", density:65 },
+  ]
+};
+
+/* ---------------- LOGIN ---------------- */
+function doLogin(){
+  const name = document.getElementById('in-name').value.trim() || "Fan";
+  const lang = document.getElementById('in-lang').value;
+  state.name = name; state.language = lang;
+  document.getElementById('login-screen').classList.add('hidden');
+  document.getElementById('app-shell').classList.remove('hidden');
+  document.getElementById('user-chip').textContent = name.toUpperCase() + " · " + lang;
+  renderSignGrid(); renderLangRow(); updateViewfinder();
+  renderZones(); startZoneSimulation(); renderCoordList();
+}
+
+/* ---------------- TABS ---------------- */
+function switchTab(tab){
+  state.tab = tab;
+  ['translate','map','coord'].forEach(t=>{
+    document.getElementById('panel-'+t).classList.toggle('hidden', t!==tab);
+    document.getElementById('nav-'+t).classList.toggle('active', t===tab);
+  });
+}
+
+/* ---------------- TRANSLATE PANEL ---------------- */
+function renderSignGrid(){
+  const grid = document.getElementById('sign-grid');
+  grid.innerHTML = "";
+  SIGNS.forEach(s=>{
+    const card = document.createElement('button');
+    card.className = 'sign-card' + (s.id===state.selectedSignId ? ' selected':'');
+    card.innerHTML = `<div class="ic">${s.icon}</div><div class="lb">${s.label}</div>`;
+    card.onclick = ()=>{ state.selectedSignId = s.id; document.getElementById('result-box').classList.add('hidden'); renderSignGrid(); updateViewfinder(); };
+    grid.appendChild(card);
+  });
+}
+function renderLangRow(){
+  const row = document.getElementById('lang-row');
+  row.innerHTML = "";
+  LANGUAGES.forEach(l=>{
+    const pill = document.createElement('button');
+    pill.className = 'lang-pill' + (l===state.language ? ' active':'');
+    pill.textContent = l;
+    pill.onclick = ()=>{ state.language = l; renderLangRow(); document.getElementById('result-box').classList.add('hidden'); };
+    row.appendChild(pill);
+  });
+}
+function currentSign(){ return SIGNS.find(s=>s.id===state.selectedSignId); }
+function updateViewfinder(){
+  const s = currentSign();
+  document.getElementById('vf-content').querySelector('.ic').textContent = s.icon;
+  document.getElementById('vf-text').textContent = s.original;
+}
+
+let lastTranslation = "";
+function runScan(){
+  const btn = document.getElementById('btn-scan');
+  const vf = document.getElementById('viewfinder');
+  btn.disabled = true; btn.textContent = "SCANNING…";
+  const line = document.createElement('div'); line.className='scanline'; vf.appendChild(line);
+
+  setTimeout(()=>{
+    const s = currentSign();
+    const translated = s.t[state.language];
+    lastTranslation = translated;
+    document.getElementById('result-lang').textContent = state.language;
+    document.getElementById('result-text').textContent = translated;
+    document.getElementById('result-context').textContent = s.context;
+    document.getElementById('result-box').classList.remove('hidden');
+    btn.disabled = false; btn.textContent = "TRANSLATE THIS SIGN";
+    vf.removeChild(line);
+  }, 1100);
+}
+
+function playAudio(){
+  if(!window.speechSynthesis || !lastTranslation) return;
+  const btn = document.getElementById('speaker-btn');
+  window.speechSynthesis.cancel();
+  const utter = new SpeechSynthesisUtterance(lastTranslation);
+  utter.lang = LOCALE_MAP[state.language] || "en-US";
+  utter.rate = 0.95;
+  const voices = window.speechSynthesis.getVoices();
+  const match = voices.find(v=>v.lang===utter.lang) || voices.find(v=>v.lang && v.lang.startsWith(utter.lang.split('-')[0]));
+  if(match) utter.voice = match;
+  utter.onstart = ()=> btn.classList.add('playing');
+  utter.onend = ()=> btn.classList.remove('playing');
+  utter.onerror = ()=> btn.classList.remove('playing');
+  window.speechSynthesis.speak(utter);
+}
+if(window.speechSynthesis){ window.speechSynthesis.getVoices(); window.speechSynthesis.onvoiceschanged = ()=>window.speechSynthesis.getVoices(); }
+
+/* ---------------- HELP MODAL ---------------- */
+function openHelp(){
+  const s = currentSign();
+  document.getElementById('help-sub').textContent = `Near ${s.zone} · Speaking ${state.language} · Location shared automatically`;
+  const list = document.getElementById('help-coord-list');
+  list.innerHTML = "";
+  const sorted = [...state.coordinators].sort((a,b)=>{
+    const aMatch = a.role.toLowerCase().includes(s.zone.toLowerCase().split(' ')[0]);
+    const bMatch = b.role.toLowerCase().includes(s.zone.toLowerCase().split(' ')[0]);
+    return (bMatch?1:0) - (aMatch?1:0);
+  });
+  sorted.forEach(c=>{
+    const item = document.createElement('div'); item.className='coord-item';
+    item.innerHTML = `<div class="coord-info"><div class="nm">${c.name}</div><div class="rl">${c.role}</div></div>
+      <div class="coord-actions"><a class="coord-call" href="tel:${c.phone}">📞 CALL</a></div>`;
+    list.appendChild(item);
+  });
+  document.getElementById('help-modal').classList.remove('hidden');
+}
+function closeHelp(){ document.getElementById('help-modal').classList.add('hidden'); }
+
+/* ---------------- COORDINATORS PANEL ---------------- */
+function renderCoordList(){
+  const wrap = document.getElementById('coord-list');
+  wrap.innerHTML = "";
+  state.coordinators.forEach((c,i)=>{
+    const item = document.createElement('div'); item.className='coord-item';
+    item.innerHTML = `<div class="coord-info"><div class="nm">${c.name}</div><div class="rl">${c.role} · ${c.phone}</div></div>
+      <div class="coord-actions">
+        <a class="coord-call" href="tel:${c.phone}">📞</a>
+        <button class="coord-del" onclick="removeCoordinator(${i})">Remove</button>
+      </div>`;
+    wrap.appendChild(item);
+  });
+}
+function addCoordinator(){
+  const name = document.getElementById('cf-name').value.trim();
+  const role = document.getElementById('cf-role').value.trim();
+  const phone = document.getElementById('cf-phone').value.trim();
+  if(!name || !phone){ alert("Please add at least a name and phone number."); return; }
+  state.coordinators.push({ name, role: role || "Coordinator", phone });
+  document.getElementById('cf-name').value = "";
+  document.getElementById('cf-role').value = "";
+  document.getElementById('cf-phone').value = "";
+  renderCoordList();
+}
+function removeCoordinator(i){ state.coordinators.splice(i,1); renderCoordList(); }
+
+/* ---------------- MAP PANEL ---------------- */
+function densityColor(d){
+  if(d < 40) return getCss('--ok');
+  if(d < 70) return getCss('--amber');
+  return getCss('--danger');
+}
+function getCss(varName){ return getComputedStyle(document.documentElement).getPropertyValue(varName).trim(); }
+function densityLabel(d){ if(d<40) return "Low"; if(d<70) return "Moderate"; return "Critical"; }
+
+function polarToCartesian(cx,cy,r,angleDeg){
+  const a = (angleDeg-90) * Math.PI/180;
+  return { x: cx + r*Math.cos(a), y: cy + r*Math.sin(a) };
+}
+function sectorPath(cx,cy,rOuter,rInner,startAngle,endAngle){
+  const p1 = polarToCartesian(cx,cy,rOuter,endAngle);
+  const p2 = polarToCartesian(cx,cy,rOuter,startAngle);
+  const p3 = polarToCartesian(cx,cy,rInner,startAngle);
+  const p4 = polarToCartesian(cx,cy,rInner,endAngle);
+  const largeArc = endAngle-startAngle <= 180 ? 0 : 1;
+  return `M ${p1.x} ${p1.y} A ${rOuter} ${rOuter} 0 ${largeArc} 0 ${p2.x} ${p2.y}
+          L ${p3.x} ${p3.y} A ${rInner} ${rInner} 0 ${largeArc} 1 ${p4.x} ${p4.y} Z`;
+}
+
+function renderStadiumSvg(){
+  const svg = document.getElementById('stadium-svg');
+  const n = state.zones.length;
+  const cx=200, cy=200, rOuter=180, rInner=125, gap=3;
+  let html = "";
+  html += `<ellipse cx="${cx}" cy="${cy}" rx="105" ry="68" fill="${getCss('--turf-mid')}" stroke="rgba(255,255,255,0.25)" stroke-width="1.5"/>`;
+  html += `<line x1="${cx}" y1="${cy-68}" x2="${cx}" y2="${cy+68}" stroke="rgba(255,255,255,0.25)" stroke-width="1"/>`;
+  html += `<circle cx="${cx}" cy="${cy}" r="22" fill="none" stroke="rgba(255,255,255,0.25)" stroke-width="1"/>`;
+  const step = 360/n;
+  state.zones.forEach((z,i)=>{
+    const start = i*step + gap/2;
+    const end = (i+1)*step - gap/2;
+    const d = sectorPath(cx,cy,rOuter,rInner,start,end);
+    html += `<path d="${d}" fill="${densityColor(z.density)}" opacity="0.85"><title>${z.name}: ${z.density}%</title></path>`;
+  });
+  svg.innerHTML = html;
+}
+
+function renderZones(){
+  const wrap = document.getElementById('zone-list');
+  wrap.innerHTML = "";
+  state.zones.forEach(z=>{
+    const item = document.createElement('div'); item.className='zone-item';
+    const color = densityColor(z.density);
+    item.innerHTML = `<div class="zone-top"><span class="zn">${z.name}</span><span class="pct" style="color:${color}">${z.density}% · ${densityLabel(z.density)}</span></div>
+      <div class="bar-track"><div class="bar-fill" style="width:${z.density}%; background:${color}"></div></div>`;
+    wrap.appendChild(item);
+  });
+  const quietest = [...state.zones].sort((a,b)=>a.density-b.density)[0];
+  document.getElementById('recommend').innerHTML = `Least crowded right now: <b>${quietest.name}</b> at ${quietest.density}% capacity — best route in or out.`;
+  renderStadiumSvg();
+}
+
+function startZoneSimulation(){
+  setInterval(()=>{
+    state.zones = state.zones.map(z=>{
+      let next = z.density + (Math.random()*16 - 8);
+      next = Math.max(6, Math.min(96, Math.round(next)));
+      return { ...z, density: next };
+    });
+    renderZones();
+  }, 4000);
+}
+</script>
+</body>
+</html>
